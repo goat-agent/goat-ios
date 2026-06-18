@@ -1,0 +1,53 @@
+name: GoatIOS
+options:
+  bundleIdPrefix: fyi.goat
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: ""
+    TARGETED_DEVICE_FAMILY: "1,2"
+packages:
+  GoatKit:
+    path: Packages/GoatKit
+targets:
+  GoatIOS:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: goat
+        UILaunchScreen: {}
+        NSCameraUsageDescription: QR 코드로 기기를 페어링하기 위해 카메라를 사용합니다.
+        NSLocalNetworkUsageDescription: 같은 네트워크의 goat-code 데몬에 연결하기 위해 로컬 네트워크를 사용합니다.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: App/GoatIOS.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)fyi.goat.ios
+    dependencies:
+      - package: GoatKit
+        product: CodeFeature
+      - package: GoatKit
+        product: SettingsFeature
+      - package: GoatKit
+        product: FeatureKit
+      - package: GoatKit
+        product: GoatSession
+      - package: GoatKit
+        product: GoatKeychain
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fyi.goat.ios
+        GENERATE_INFOPLIST_FILE: NO
