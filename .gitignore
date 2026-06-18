@@ -1,0 +1,15 @@
+# Xcode / xcodegen
+GoatIOS.xcodeproj/
+*.xcuserstate
+xcuserdata/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Build output / DerivedData
+build/
+DerivedData/
+
+# macOS
+.DS_Store
