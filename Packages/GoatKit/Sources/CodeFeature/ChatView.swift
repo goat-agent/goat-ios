@@ -24,7 +24,6 @@ public struct ChatView: View {
         }
         .navigationTitle(title ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
         .sheet(item: planBinding) { plan in
             PlanSheet(plan: plan) { decision in
                 Task { await store.resolvePlan(decision) }
@@ -46,12 +45,15 @@ public struct ChatView: View {
                 .padding(.vertical, GoatSpacing.md)
             }
             .onChange(of: store.state.rows.count) {
-                if pinnedToBottom { withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(bottomAnchor, anchor: .bottom) } }
+                if pinnedToBottom { withAnimation(.easeOut(duration: GoatMetrics.quickAnimation)) { proxy.scrollTo(bottomAnchor, anchor: .bottom) } }
             }
         }
     }
 
     @ViewBuilder private var composerArea: some View {
+        if let activity = store.state.activity {
+            ActivityStrip(activity: activity)
+        }
         if let ask = store.state.ask {
             AskCard(ask: ask) { answers in
                 Task { await store.answer(answers) }
@@ -82,6 +84,30 @@ public struct ChatView: View {
 
 extension PendingPlan: Identifiable {
     public var id: UInt64 { call.rawValue }
+}
+
+struct ActivityStrip: View {
+    let activity: SessionActivity
+
+    var body: some View {
+        HStack(spacing: GoatSpacing.md) {
+            ProgressView().controlSize(.mini)
+            Text(message).font(GoatFont.caption).foregroundStyle(.secondary).lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, GoatSpacing.screenGutter)
+        .padding(.vertical, GoatSpacing.xs)
+    }
+
+    private var message: String {
+        switch activity {
+        case let .retrying(attempt, maxAttempts, reason):
+            let suffix = reason.isEmpty ? "" : ": \(reason)"
+            return "재시도 중 (\(attempt)/\(maxAttempts))\(suffix)"
+        case .compacting:
+            return "컨텍스트 압축 중…"
+        }
+    }
 }
 
 #endif

@@ -37,7 +37,8 @@ struct StateDot: View {
     var body: some View {
         Circle()
             .fill(color)
-            .frame(width: 8, height: 8)
+            .frame(width: GoatMetrics.stateDot, height: GoatMetrics.stateDot)
+            .accessibilityLabel(label)
     }
 
     private var color: Color {
@@ -45,6 +46,14 @@ struct StateDot: View {
         case .idle: GoatColor.muted
         case .active: GoatColor.success
         case .waitingOnAsk: GoatColor.tool
+        }
+    }
+
+    private var label: String {
+        switch state {
+        case .idle: "대기 중"
+        case .active: "작업 중"
+        case .waitingOnAsk: "응답 대기"
         }
     }
 }

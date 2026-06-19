@@ -17,7 +17,7 @@ public enum ChatRow: Identifiable, Equatable, Sendable {
     case tool(ToolRowModel)
     case shell(id: String, command: String, output: String, running: Bool)
     case agent(AgentRowModel)
-    case notice(id: String, text: String)
+    case notice(id: String, text: String, kind: NotifyKind)
     case error(id: String, text: String)
     case compaction(id: String, tokensBefore: UInt32, tokensAfter: UInt32)
 
@@ -28,11 +28,16 @@ public enum ChatRow: Identifiable, Equatable, Sendable {
         case let .tool(model): model.id
         case let .shell(id, _, _, _): id
         case let .agent(model): model.id
-        case let .notice(id, _): id
+        case let .notice(id, _, _): id
         case let .error(id, _): id
         case let .compaction(id, _, _): id
         }
     }
+}
+
+public enum SessionActivity: Equatable, Sendable {
+    case retrying(attempt: UInt32, maxAttempts: UInt32, reason: String)
+    case compacting
 }
 
 public struct ToolRowModel: Identifiable, Equatable, Sendable {

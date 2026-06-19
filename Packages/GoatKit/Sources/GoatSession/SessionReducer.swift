@@ -13,6 +13,7 @@ public struct SessionState: Equatable, Sendable {
     public var liveState: SessionLiveState = .idle
     public var presence: [ClientId] = []
     public var working: Bool = false
+    public var activity: SessionActivity?
 
     public init() {}
 }
@@ -70,6 +71,7 @@ public struct SessionReducer {
         case .taskStarted:
             state.working = true
         case let .textDelta(id, chunk):
+            state.activity = nil
             appendAssistant(id: id, chunk: chunk)
         case let .textDone(id, text):
             finishAssistant(id: id, text: text)
@@ -83,6 +85,7 @@ public struct SessionReducer {
             finishShell(id: id, output: output)
         case .taskDone:
             state.working = false
+            state.activity = nil
             streamingId = nil
         case let .agentStarted(id, _, agentType, label):
             startAgent(id: id, agentType: agentType, label: label)
@@ -108,20 +111,23 @@ public struct SessionReducer {
             state.contextTokens = usage.inputTokens + usage.outputTokens
             if let contextWindow { state.compactionThreshold = compactionThreshold ?? contextWindow }
         case let .notify(kind, message):
-            if kind != .info { state.rows.append(.notice(id: nextId("notice"), text: message)) }
+            state.rows.append(.notice(id: nextId("notice"), text: message, kind: kind))
         case let .error(_, message):
             state.rows.append(.error(id: nextId("error"), text: message))
         case let .modeChanged(mode, _):
             state.mode = mode
         case let .modelSelected(target):
             state.target = target
-        case .retrying:
+        case let .retrying(_, attempt, maxAttempts, reason):
             state.working = true
+            state.activity = .retrying(attempt: attempt, maxAttempts: maxAttempts, reason: reason)
         case .compactionStarted:
             state.working = true
+            state.activity = .compacting
         case let .compactionDone(_, _, tokensBefore, tokensAfter):
             state.rows.append(.compaction(id: nextId("compaction"), tokensBefore: tokensBefore, tokensAfter: tokensAfter))
             state.working = false
+            state.activity = nil
         case .threadBound, .unknown:
             break
         }
