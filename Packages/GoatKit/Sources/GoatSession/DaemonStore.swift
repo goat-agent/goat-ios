@@ -18,6 +18,7 @@ public final class DaemonStore {
     public let identity: DaemonIdentity
     public private(set) var connectionState: ConnectionState = .disconnected
     public private(set) var sessions: [SessionInfo] = []
+    public private(set) var didLoadSessions = false
     public private(set) var directory: DirectoryListing?
     public private(set) var lastOpenedSession: SessionId?
 
@@ -33,6 +34,7 @@ public final class DaemonStore {
 
     public func connect() async {
         connectionState = .connecting
+        didLoadSessions = false
         let connection = DaemonConnection(credential: credential)
         self.connection = connection
         do {
@@ -60,6 +62,18 @@ public final class DaemonStore {
         Task { await connection?.close() }
         self.connection = nil
         connectionState = .disconnected
+    }
+
+    public func reconnect() async {
+        pump?.cancel()
+        pump = nil
+        let stale = connection
+        connection = nil
+        await stale?.close()
+        await connect()
+        if case .connected = connectionState {
+            await listSessions()
+        }
     }
 
     public func listSessions() async {
@@ -95,6 +109,7 @@ public final class DaemonStore {
         switch frame {
         case let .sessions(list):
             sessions = list
+            didLoadSessions = true
         case let .directory(path, children):
             directory = DirectoryListing(path: path, children: children)
         case let .sessionOpened(session):
