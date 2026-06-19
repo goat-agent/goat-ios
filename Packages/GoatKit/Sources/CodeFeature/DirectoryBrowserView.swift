@@ -35,11 +35,15 @@ struct DirectoryBrowserView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             Button { showResume = true } label: {
-                Label("여기서 세션 열기 · \(displayName)", systemImage: "play.fill")
+                Label("여기서 세션 열기", systemImage: "play.fill")
+                    .font(.headline)
                     .frame(maxWidth: .infinity)
+                    .padding(.vertical, GoatSpacing.xs)
             }
             .buttonStyle(.borderedProminent)
-            .padding()
+            .padding(.horizontal, GoatSpacing.xl)
+            .padding(.vertical, GoatSpacing.md)
+            .background(.bar)
         }
         .confirmationDialog("세션 시작", isPresented: $showResume, titleVisibility: .visible) {
             Button("새 대화") { open(.new) }
