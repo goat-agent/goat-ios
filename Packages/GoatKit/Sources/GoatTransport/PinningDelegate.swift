@@ -39,9 +39,6 @@ final class PinningDelegate: NSObject, URLSessionDelegate {
             completionHandler(.useCredential, URLCredential(trust: trust))
         case NSURLAuthenticationMethodClientCertificate:
             guard let identity = config.identity else {
-                // Pairing phase: no device certificate exists yet. The daemon
-                // requests but does not mandate a client certificate, so proceed
-                // with the handshake anonymously instead of cancelling it.
                 completionHandler(.performDefaultHandling, nil)
                 return
             }
