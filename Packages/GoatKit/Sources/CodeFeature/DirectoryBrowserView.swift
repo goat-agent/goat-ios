@@ -1,4 +1,5 @@
 #if os(iOS)
+import GoatDesign
 import GoatProtocol
 import GoatSession
 import SwiftUI
@@ -14,8 +15,16 @@ struct DirectoryBrowserView: View {
     var body: some View {
         List {
             if let listing = daemon.directory, listing.path == path {
-                ForEach(sortedChildren(listing.children)) { entry in
-                    row(entry)
+                if sortedChildren(listing.children).isEmpty {
+                    Text("빈 디렉터리")
+                        .font(GoatFont.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .listRowSeparator(.hidden)
+                } else {
+                    ForEach(sortedChildren(listing.children)) { entry in
+                        row(entry)
+                    }
                 }
             } else {
                 HStack { ProgressView(); Text("불러오는 중…").foregroundStyle(.secondary) }
