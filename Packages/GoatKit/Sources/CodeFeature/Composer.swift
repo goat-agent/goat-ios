@@ -13,26 +13,28 @@ struct Composer: View {
     let onInterrupt: () -> Void
     let onToggleMode: () -> Void
 
+    @FocusState private var focused: Bool
+
+    private var trimmed: String {
+        draft.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var canSend: Bool { !trimmed.isEmpty }
+
     var body: some View {
-        HStack(alignment: .bottom, spacing: GoatSpacing.md) {
-            Button(action: onToggleMode) {
-                Image(systemName: mode == .plan ? "list.bullet.clipboard.fill" : "list.bullet.clipboard")
-                    .foregroundStyle(mode == .plan ? GoatColor.plan : .secondary)
-            }
-            .buttonStyle(.plain)
-
+        HStack(alignment: .bottom, spacing: GoatSpacing.sm) {
+            modeButton
             TextField(placeholder, text: $draft, axis: .vertical)
-                .lineLimit(1...5)
+                .lineLimit(1...6)
                 .textFieldStyle(.plain)
+                .focused($focused)
                 .disabled(blocked)
-                .padding(.horizontal, GoatSpacing.lg)
-                .padding(.vertical, GoatSpacing.md)
-                .background(.quaternary.opacity(GoatSurface.fillRegular), in: Capsule())
-
+                .frame(minHeight: GoatMetrics.composerControl)
             actionButton
         }
-        .padding(.horizontal, GoatSpacing.lg)
-        .padding(.vertical, GoatSpacing.md)
+        .padding(.leading, GoatSpacing.sm)
+        .padding(.trailing, GoatSpacing.xs)
+        .padding(.vertical, GoatSpacing.xs)
         .goatFloatingSurface(cornerRadius: GoatRadius.pill)
         .padding(.horizontal, GoatSpacing.screenGutter)
         .padding(.bottom, GoatSpacing.md)
@@ -42,24 +44,52 @@ struct Composer: View {
         blocked ? "에이전트 응답 대기 중" : "메시지 입력…"
     }
 
+    private var modeButton: some View {
+        Button(action: onToggleMode) {
+            HStack(spacing: GoatSpacing.xs) {
+                Image(systemName: "list.bullet.rectangle")
+                    .font(.footnote)
+                if mode == .plan {
+                    Text("Plan").font(GoatFont.metaLabel.weight(.semibold))
+                }
+            }
+            .foregroundStyle(mode == .plan ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+            .padding(.horizontal, mode == .plan ? GoatSpacing.md : GoatSpacing.sm)
+            .frame(height: GoatMetrics.composerControl)
+            .background {
+                if mode == .plan {
+                    Capsule().fill(GoatColor.plan)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .animation(.easeOut(duration: 0.15), value: mode)
+        .accessibilityLabel("Plan 모드")
+        .accessibilityValue(mode == .plan ? "켜짐" : "꺼짐")
+    }
+
     @ViewBuilder private var actionButton: some View {
         if busy {
             Button(action: onInterrupt) {
-                Image(systemName: "stop.fill").foregroundStyle(GoatColor.danger)
+                Image(systemName: "stop.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(GoatColor.danger)
+                    .frame(width: GoatMetrics.composerControl, height: GoatMetrics.composerControl)
             }
             .buttonStyle(.plain)
         } else {
             Button {
-                let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !text.isEmpty else { return }
-                onSend(text)
+                guard canSend else { return }
+                onSend(trimmed)
             } label: {
                 Image(systemName: "arrow.up.circle.fill")
                     .font(.title2)
-                    .foregroundStyle(draft.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(GoatColor.accent))
+                    .foregroundStyle(canSend ? AnyShapeStyle(GoatColor.accent) : AnyShapeStyle(.tertiary))
+                    .frame(width: GoatMetrics.composerControl, height: GoatMetrics.composerControl)
             }
             .buttonStyle(.plain)
-            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .disabled(!canSend)
+            .animation(.easeOut(duration: 0.15), value: canSend)
         }
     }
 }
@@ -82,7 +112,7 @@ struct QueuedStrip: View {
                     .goatChip()
                 }
             }
-            .padding(.horizontal, GoatSpacing.lg)
+            .padding(.horizontal, GoatSpacing.screenGutter)
         }
         .padding(.bottom, GoatSpacing.xs)
     }

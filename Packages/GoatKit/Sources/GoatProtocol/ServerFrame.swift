@@ -68,7 +68,7 @@ public struct DirEntry: Hashable, Codable, Sendable, Identifiable {
     public var id: String { name }
 }
 
-public let protocolVersion: UInt32 = 3
+public let protocolVersion: UInt32 = 4
 
 public enum ServerFrame: Sendable {
     case welcome(version: UInt32, clientId: ClientId)

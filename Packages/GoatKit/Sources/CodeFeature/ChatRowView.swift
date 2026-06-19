@@ -1,5 +1,6 @@
 #if os(iOS)
 import GoatDesign
+import GoatProtocol
 import GoatSession
 import SwiftUI
 
@@ -20,12 +21,12 @@ struct ChatRowView: View {
         case let .shell(_, command, output, running):
             ShellRowView(command: command, output: output, running: running)
         case let .agent(model):
-            MarkerRow(glyph: model.done ? (model.ok ? "checkmark" : "xmark") : "wand.and.stars", tint: GoatColor.accent) {
+            MarkerRow(glyph: agentGlyph(model), tint: agentTint(model)) {
                 Text(model.label.isEmpty ? model.agentType : model.label).font(GoatFont.rowTitle)
             }
             .padding(.leading, GoatSpacing.md)
-        case let .notice(_, text):
-            MarkerRow(glyph: "arrow.right", tint: GoatColor.muted) {
+        case let .notice(_, text, kind):
+            MarkerRow(glyph: noticeGlyph(kind), tint: noticeTint(kind)) {
                 Text(text).font(.footnote).foregroundStyle(.secondary)
             }
         case let .error(_, text):
@@ -34,6 +35,31 @@ struct ChatRowView: View {
             }
         case let .compaction(_, before, after):
             CompactionRow(before: before, after: after)
+        }
+    }
+
+    private func agentGlyph(_ model: AgentRowModel) -> String {
+        guard model.done else { return "wand.and.stars" }
+        return model.ok ? "checkmark" : "xmark"
+    }
+
+    private func agentTint(_ model: AgentRowModel) -> Color {
+        model.done && !model.ok ? GoatColor.danger : GoatColor.accent
+    }
+
+    private func noticeGlyph(_ kind: NotifyKind) -> String {
+        switch kind {
+        case .info: "info.circle"
+        case .success: "checkmark.circle"
+        case .error: "exclamationmark.circle"
+        }
+    }
+
+    private func noticeTint(_ kind: NotifyKind) -> Color {
+        switch kind {
+        case .info: GoatColor.muted
+        case .success: GoatColor.success
+        case .error: GoatColor.danger
         }
     }
 }
@@ -48,7 +74,7 @@ struct MarkerRow<Content: View>: View {
             Image(systemName: glyph)
                 .font(GoatFont.glyph)
                 .foregroundStyle(tint)
-                .frame(width: 16)
+                .frame(width: GoatMetrics.glyphColumn)
                 .padding(.top, GoatSpacing.xxs + 1)
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -68,10 +94,13 @@ private struct AssistantRow: View {
             VStack(alignment: .leading, spacing: GoatSpacing.sm) {
                 if !thinking.isEmpty {
                     DisclosureGroup(isExpanded: $showThinking) {
-                        Text(thinking)
-                            .font(GoatFont.code)
-                            .foregroundStyle(.secondary)
-                            .frame(maxHeight: 160)
+                        ScrollView {
+                            Text(thinking)
+                                .font(GoatFont.code)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .frame(maxHeight: 160)
                     } label: {
                         Text("사고 중…").font(GoatFont.caption).foregroundStyle(.secondary)
                     }

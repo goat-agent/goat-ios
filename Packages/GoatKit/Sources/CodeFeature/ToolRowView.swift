@@ -19,7 +19,7 @@ struct ToolRowView: View {
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: GoatSpacing.md) {
                     statusIcon
-                        .frame(width: 16)
+                        .frame(width: GoatMetrics.glyphColumn)
                     Text(model.primary).font(GoatFont.rowTitle).lineLimit(1)
                     if let detail = model.detail {
                         Text(detail).font(GoatFont.code).foregroundStyle(.secondary).lineLimit(1)
@@ -36,7 +36,7 @@ struct ToolRowView: View {
 
             if expanded, hasBody {
                 bodyView
-                    .padding(.leading, 16 + GoatSpacing.md)
+                    .padding(.leading, GoatMetrics.glyphColumn + GoatSpacing.md)
             }
         }
         .padding(.vertical, GoatSpacing.xxs)

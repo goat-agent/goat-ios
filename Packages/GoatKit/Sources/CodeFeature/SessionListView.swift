@@ -10,7 +10,10 @@ struct SessionListView: View {
 
     var body: some View {
         Group {
-            if daemon.sessions.isEmpty {
+            if !daemon.didLoadSessions {
+                ProgressView("세션 불러오는 중…")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if daemon.sessions.isEmpty {
                 ContentUnavailableView {
                     Label("실행 중인 세션 없음", systemImage: "terminal")
                 } description: {

@@ -27,6 +27,10 @@ public enum GoatMetrics {
     public static let meterHigh: Double = 90
     public static let meterWidth: CGFloat = 36
     public static let meterHeight: CGFloat = 4
+    public static let composerControl: CGFloat = 36
+    public static let glyphColumn: CGFloat = 16
+    public static let stateDot: CGFloat = 8
+    public static let quickAnimation: Double = 0.15
 }
 
 public extension Double {

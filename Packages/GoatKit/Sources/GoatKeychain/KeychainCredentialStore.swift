@@ -16,7 +16,7 @@ public protocol CredentialStore: Sendable {
 }
 
 public struct KeychainCredentialStore: CredentialStore {
-    private let service = "fyi.goat.ios.device"
+    private let service = "kr.jmo.goat.device"
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 

@@ -1,4 +1,5 @@
 #if os(iOS)
+import GoatDesign
 import GoatProtocol
 import GoatSession
 import SwiftUI
@@ -14,8 +15,16 @@ struct DirectoryBrowserView: View {
     var body: some View {
         List {
             if let listing = daemon.directory, listing.path == path {
-                ForEach(sortedChildren(listing.children)) { entry in
-                    row(entry)
+                if sortedChildren(listing.children).isEmpty {
+                    Text("빈 디렉터리")
+                        .font(GoatFont.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .listRowSeparator(.hidden)
+                } else {
+                    ForEach(sortedChildren(listing.children)) { entry in
+                        row(entry)
+                    }
                 }
             } else {
                 HStack { ProgressView(); Text("불러오는 중…").foregroundStyle(.secondary) }
@@ -26,11 +35,15 @@ struct DirectoryBrowserView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             Button { showResume = true } label: {
-                Label("여기서 세션 열기 · \(displayName)", systemImage: "play.fill")
+                Label("여기서 세션 열기", systemImage: "play.fill")
+                    .font(.headline)
                     .frame(maxWidth: .infinity)
+                    .padding(.vertical, GoatSpacing.xs)
             }
             .buttonStyle(.borderedProminent)
-            .padding()
+            .padding(.horizontal, GoatSpacing.xl)
+            .padding(.vertical, GoatSpacing.md)
+            .background(.bar)
         }
         .confirmationDialog("세션 시작", isPresented: $showResume, titleVisibility: .visible) {
             Button("새 대화") { open(.new) }

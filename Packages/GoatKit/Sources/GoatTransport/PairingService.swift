@@ -19,7 +19,7 @@ public struct PairingService: Sendable {
     }
 
     public func pair(payload: PairPayload, address: HostAddress, label: String) async throws -> DaemonIdentity {
-        let keyTag = Data("fyi.goat.ios.key.\(UUID().uuidString)".utf8)
+        let keyTag = Data("kr.jmo.goat.key.\(UUID().uuidString)".utf8)
         let key: DeviceKey
         do {
             key = try DeviceKey.generate(tag: keyTag)

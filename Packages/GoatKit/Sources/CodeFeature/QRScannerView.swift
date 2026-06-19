@@ -17,7 +17,7 @@ struct QRScannerView: UIViewControllerRepresentable {
 final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
     var onScan: ((String) -> Void)?
     nonisolated(unsafe) private let session = AVCaptureSession()
-    private let sessionQueue = DispatchQueue(label: "fyi.goat.ios.scanner")
+    private let sessionQueue = DispatchQueue(label: "kr.jmo.goat.scanner")
     private var didScan = false
 
     override func viewDidLoad() {
