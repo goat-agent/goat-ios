@@ -4,7 +4,7 @@
 <dict>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)fyi.goat.ios</string>
+		<string>$(AppIdentifierPrefix)kr.jmo.goat</string>
 	</array>
 </dict>
 </plist>
