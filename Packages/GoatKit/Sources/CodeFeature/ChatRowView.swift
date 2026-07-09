@@ -6,7 +6,6 @@ import SwiftUI
 
 struct ChatRowView: View {
     let row: ChatRow
-    @State private var expanded = false
 
     var body: some View {
         switch row {
@@ -16,6 +15,8 @@ struct ChatRowView: View {
             }
         case let .assistant(_, text, thinking, streaming):
             AssistantRow(text: text, thinking: thinking, streaming: streaming)
+        case let .thinking(_, text):
+            ThinkingRow(text: text)
         case let .tool(model):
             ToolRowView(model: model)
         case let .shell(_, command, output, running):
@@ -100,12 +101,33 @@ private struct AssistantRow: View {
                                 .foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxHeight: 160)
+                        .frame(maxHeight: GoatMetrics.thinkingMaxHeight)
                     } label: {
                         Text("사고 중…").font(GoatFont.caption).foregroundStyle(.secondary)
                     }
                 }
                 MarkdownText(text + (streaming ? " ▌" : ""))
+            }
+        }
+    }
+}
+
+private struct ThinkingRow: View {
+    let text: String
+    @State private var expanded = false
+
+    var body: some View {
+        MarkerRow(glyph: "circle.dotted", tint: GoatColor.muted) {
+            DisclosureGroup(isExpanded: $expanded) {
+                ScrollView {
+                    Text(text)
+                        .font(GoatFont.code)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: GoatMetrics.thinkingMaxHeight)
+            } label: {
+                Text("사고 과정").font(GoatFont.caption).foregroundStyle(.secondary)
             }
         }
     }

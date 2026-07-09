@@ -14,6 +14,7 @@ public struct ToolImage: Equatable, Sendable {
 public enum ChatRow: Identifiable, Equatable, Sendable {
     case user(id: String, text: String)
     case assistant(id: String, text: String, thinking: String, streaming: Bool)
+    case thinking(id: String, text: String)
     case tool(ToolRowModel)
     case shell(id: String, command: String, output: String, running: Bool)
     case agent(AgentRowModel)
@@ -25,6 +26,7 @@ public enum ChatRow: Identifiable, Equatable, Sendable {
         switch self {
         case let .user(id, _): id
         case let .assistant(id, _, _, _): id
+        case let .thinking(id, _): id
         case let .tool(model): model.id
         case let .shell(id, _, _, _): id
         case let .agent(model): model.id
@@ -65,13 +67,6 @@ public struct PendingAsk: Equatable, Sendable {
     public let taskId: TaskId
     public let call: ToolCallId
     public let questions: [AskQuestion]
-}
-
-public struct PendingPlan: Equatable, Sendable {
-    public let taskId: TaskId
-    public let call: ToolCallId
-    public let plan: String
-    public let path: String
 }
 
 public struct QueuedMessage: Identifiable, Equatable, Sendable {

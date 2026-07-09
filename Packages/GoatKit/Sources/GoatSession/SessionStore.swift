@@ -60,17 +60,8 @@ public final class SessionStore {
         try? await connection.send(.control(session: session, op: .answer(id: ask.taskId, call: ask.call, answers: answers)))
     }
 
-    public func resolvePlan(_ decision: PlanDecision) async {
-        guard let plan = state.plan else { return }
-        try? await connection.send(.control(session: session, op: .resolvePlan(id: plan.taskId, call: plan.call, decision: decision)))
-    }
-
     public func dequeue(_ id: TaskId) async {
         try? await connection.send(.control(session: session, op: .dequeueMessage(id: id)))
-    }
-
-    public func setMode(_ mode: Mode) async {
-        try? await connection.send(.control(session: session, op: .setMode(mode: mode)))
     }
 
     public func resync() async {

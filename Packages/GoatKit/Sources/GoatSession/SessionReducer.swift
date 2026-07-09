@@ -4,9 +4,7 @@ import GoatProtocol
 public struct SessionState: Equatable, Sendable {
     public var rows: [ChatRow] = []
     public var ask: PendingAsk?
-    public var plan: PendingPlan?
     public var queued: [QueuedMessage] = []
-    public var mode: Mode = .normal
     public var target: ModelTarget?
     public var contextTokens: UInt32?
     public var compactionThreshold: UInt32?
@@ -37,7 +35,6 @@ public struct SessionReducer {
         counter = 0
         watermark = snapshot.watermark
         lastSeq = nil
-        state.mode = snapshot.mode
         state.target = snapshot.target
         state.contextTokens = snapshot.contextTokens
         state.compactionThreshold = snapshot.compactionThreshold
@@ -97,38 +94,32 @@ public struct SessionReducer {
         case .askDismissed:
             state.ask = nil
             state.liveState = .active
-        case let .planProposed(id, call, plan, path):
-            state.plan = PendingPlan(taskId: id, call: call, plan: plan, path: path)
-            state.liveState = .waitingOnAsk
-        case .planDismissed:
-            state.plan = nil
-            state.liveState = .active
-        case let .userMessage(id, text):
+        case let .userMessage(id, text, _):
             state.queued.append(QueuedMessage(id: id, text: text))
-        case let .messageDequeued(id, _):
+        case let .messageDequeued(id, _, _):
             state.queued.removeAll { $0.id == id }
-        case let .usage(_, contextWindow, compactionThreshold, usage):
+        case let .usage(_, _, _, usage, contextWindow, compactionThreshold):
             state.contextTokens = usage.inputTokens + usage.outputTokens
             if let contextWindow { state.compactionThreshold = compactionThreshold ?? contextWindow }
         case let .notify(kind, message):
             state.rows.append(.notice(id: nextId("notice"), text: message, kind: kind))
         case let .error(_, message):
             state.rows.append(.error(id: nextId("error"), text: message))
-        case let .modeChanged(mode, _):
-            state.mode = mode
         case let .modelSelected(target):
             state.target = target
-        case let .retrying(_, attempt, maxAttempts, reason):
+        case let .conversationRestored(target, entries, contextTokens, compactionThreshold):
+            restoreConversation(target: target, entries: entries, contextTokens: contextTokens, compactionThreshold: compactionThreshold)
+        case let .retrying(_, attempt, maxAttempts, _, reason):
             state.working = true
             state.activity = .retrying(attempt: attempt, maxAttempts: maxAttempts, reason: reason)
         case .compactionStarted:
             state.working = true
             state.activity = .compacting
-        case let .compactionDone(_, _, tokensBefore, tokensAfter):
+        case let .compactionDone(_, _, tokensBefore, tokensAfter, _):
             state.rows.append(.compaction(id: nextId("compaction"), tokensBefore: tokensBefore, tokensAfter: tokensAfter))
             state.working = false
             state.activity = nil
-        case .threadBound, .unknown:
+        case .modelListChanged, .threadsListed, .loginProviders, .loginStatus, .accountsChanged, .skillsChanged, .rateLimits, .threadBound, .processStarted, .processOutput, .processExited, .processObserved, .processListChanged, .unknown:
             break
         }
         if state.liveState != .waitingOnAsk {
@@ -136,12 +127,31 @@ public struct SessionReducer {
         }
     }
 
+    private mutating func restoreConversation(target: ModelTarget, entries: [TranscriptEntry], contextTokens: UInt32?, compactionThreshold: UInt32?) {
+        state.rows = []
+        toolIndex = [:]
+        agentIndex = [:]
+        streamingId = nil
+        state.target = target
+        state.contextTokens = contextTokens
+        state.compactionThreshold = compactionThreshold
+        state.ask = nil
+        state.queued = []
+        state.activity = nil
+        state.working = false
+        for entry in entries {
+            appendTranscript(entry)
+        }
+    }
+
     private mutating func appendTranscript(_ entry: TranscriptEntry) {
         switch entry {
-        case let .user(text):
+        case let .user(text, _):
             state.rows.append(.user(id: nextId("user"), text: text))
         case let .assistant(text):
             state.rows.append(.assistant(id: nextId("assistant"), text: text, thinking: "", streaming: false))
+        case let .thinking(text):
+            state.rows.append(.thinking(id: nextId("thinking"), text: text))
         case let .tool(call, outcome):
             let model = ToolRowModel(
                 id: nextId("tool"), callId: call.id, name: call.name,
@@ -152,8 +162,12 @@ public struct SessionReducer {
             state.rows.append(.tool(model))
         case let .shell(command, output):
             state.rows.append(.shell(id: nextId("shell"), command: command, output: output, running: false))
+        case let .process(command, output):
+            state.rows.append(.shell(id: nextId("shell"), command: command, output: output, running: false))
         case let .compaction(before, after):
             state.rows.append(.compaction(id: nextId("compaction"), tokensBefore: before, tokensAfter: after))
+        case .unknown:
+            break
         }
     }
 
