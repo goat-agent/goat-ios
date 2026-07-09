@@ -24,11 +24,6 @@ public struct ChatView: View {
         }
         .navigationTitle(title ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: planBinding) { plan in
-            PlanSheet(plan: plan) { decision in
-                Task { await store.resolvePlan(decision) }
-            }
-        }
         .task { await store.resync() }
     }
 
@@ -66,24 +61,14 @@ public struct ChatView: View {
         }
         Composer(
             draft: $draft,
-            mode: store.state.mode,
             busy: store.state.liveState == .active,
             blocked: store.state.liveState == .waitingOnAsk,
             onSend: { text in Task { await store.send(text) }; draft = "" },
-            onInterrupt: { Task { await store.interrupt() } },
-            onToggleMode: { Task { await store.setMode(store.state.mode == .plan ? .normal : .plan) } }
+            onInterrupt: { Task { await store.interrupt() } }
         )
     }
 
     private var bottomAnchor: String { "bottom-anchor" }
-
-    private var planBinding: Binding<PendingPlan?> {
-        Binding(get: { store.state.plan }, set: { _ in })
-    }
-}
-
-extension PendingPlan: Identifiable {
-    public var id: UInt64 { call.rawValue }
 }
 
 struct ActivityStrip: View {

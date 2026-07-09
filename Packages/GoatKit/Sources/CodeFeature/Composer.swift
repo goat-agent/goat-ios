@@ -6,12 +6,10 @@ import SwiftUI
 
 struct Composer: View {
     @Binding var draft: String
-    let mode: Mode
     let busy: Bool
     let blocked: Bool
     let onSend: (String) -> Void
     let onInterrupt: () -> Void
-    let onToggleMode: () -> Void
 
     @FocusState private var focused: Bool
 
@@ -23,7 +21,6 @@ struct Composer: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: GoatSpacing.sm) {
-            modeButton
             TextField(placeholder, text: $draft, axis: .vertical)
                 .lineLimit(1...6)
                 .textFieldStyle(.plain)
@@ -32,7 +29,7 @@ struct Composer: View {
                 .frame(minHeight: GoatMetrics.composerControl)
             actionButton
         }
-        .padding(.leading, GoatSpacing.sm)
+        .padding(.leading, GoatSpacing.md)
         .padding(.trailing, GoatSpacing.xs)
         .padding(.vertical, GoatSpacing.xs)
         .goatFloatingSurface(cornerRadius: GoatRadius.pill)
@@ -42,30 +39,6 @@ struct Composer: View {
 
     private var placeholder: String {
         blocked ? "에이전트 응답 대기 중" : "메시지 입력…"
-    }
-
-    private var modeButton: some View {
-        Button(action: onToggleMode) {
-            HStack(spacing: GoatSpacing.xs) {
-                Image(systemName: "list.bullet.rectangle")
-                    .font(.footnote)
-                if mode == .plan {
-                    Text("Plan").font(GoatFont.metaLabel.weight(.semibold))
-                }
-            }
-            .foregroundStyle(mode == .plan ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-            .padding(.horizontal, mode == .plan ? GoatSpacing.md : GoatSpacing.sm)
-            .frame(height: GoatMetrics.composerControl)
-            .background {
-                if mode == .plan {
-                    Capsule().fill(GoatColor.plan)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .animation(.easeOut(duration: 0.15), value: mode)
-        .accessibilityLabel("Plan 모드")
-        .accessibilityValue(mode == .plan ? "켜짐" : "꺼짐")
     }
 
     @ViewBuilder private var actionButton: some View {

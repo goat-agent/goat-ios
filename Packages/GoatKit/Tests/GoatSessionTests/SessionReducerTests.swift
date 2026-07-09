@@ -5,18 +5,17 @@ import Testing
 
 private func snapshot(
     transcript: [TranscriptEntry] = [],
-    watermark: UInt64 = 0,
-    mode: Mode = .normal
+    watermark: UInt64 = 0
 ) -> Snapshot {
     Snapshot(
         session: 1, watermark: watermark, target: nil,
-        transcript: transcript, contextTokens: nil, compactionThreshold: nil, mode: mode
+        transcript: transcript, contextTokens: nil, compactionThreshold: nil
     )
 }
 
 @Test func snapshotPopulatesTranscript() {
     var reducer = SessionReducer()
-    reducer.applySnapshot(snapshot(transcript: [.user("hi"), .assistant("yo")]))
+    reducer.applySnapshot(snapshot(transcript: [.user(text: "hi", attachments: []), .assistant("yo")]))
     #expect(reducer.state.rows.count == 2)
     guard case .user(_, "hi") = reducer.state.rows[0] else { Issue.record("row0"); return }
     guard case .assistant(_, "yo", _, _) = reducer.state.rows[1] else { Issue.record("row1"); return }
@@ -73,8 +72,29 @@ private func snapshot(
 @Test func queuedMessageAddedAndDequeued() {
     var reducer = SessionReducer()
     reducer.applySnapshot(snapshot())
-    _ = reducer.apply(seq: 0, event: .userMessage(id: 7, text: "steer"))
+    _ = reducer.apply(seq: 0, event: .userMessage(id: 7, text: "steer", attachments: []))
     #expect(reducer.state.queued.map(\.id) == [7])
-    _ = reducer.apply(seq: 1, event: .messageDequeued(id: 7, text: "steer"))
+    _ = reducer.apply(seq: 1, event: .messageDequeued(id: 7, text: "steer", attachments: []))
     #expect(reducer.state.queued.isEmpty)
+}
+
+@Test func snapshotRendersThinkingAndProcessRows() {
+    var reducer = SessionReducer()
+    reducer.applySnapshot(snapshot(transcript: [
+        .thinking(text: "pondering"),
+        .process(command: "pnpm dev", output: "ready"),
+    ]))
+    #expect(reducer.state.rows.count == 2)
+    guard case .thinking(_, "pondering") = reducer.state.rows[0] else { Issue.record("thinking"); return }
+    guard case .shell(_, "pnpm dev", "ready", false) = reducer.state.rows[1] else { Issue.record("process"); return }
+}
+
+@Test func processLifecycleEventsAreIgnored() {
+    var reducer = SessionReducer()
+    reducer.applySnapshot(snapshot())
+    #expect(reducer.apply(seq: 0, event: .processStarted(process: 1, command: "pnpm dev", watched: false)) == .applied)
+    #expect(reducer.apply(seq: 1, event: .processOutput(process: 1, chunk: "line")) == .applied)
+    #expect(reducer.apply(seq: 2, event: .processListChanged(processes: [])) == .applied)
+    #expect(reducer.apply(seq: 3, event: .processExited(process: 1, code: 0, reason: .natural)) == .applied)
+    #expect(reducer.state.rows.isEmpty)
 }

@@ -8,7 +8,6 @@ public enum GoatColor {
     public static let danger = dynamic(light: 0xC62828, dark: 0xC97A7A)
     public static let success = dynamic(light: 0x2F7D32, dark: 0x8FB98A)
     public static let accent = dynamic(light: 0x6A3DC9, dark: 0xA98FD0)
-    public static let plan = dynamic(light: 0x267F99, dark: 0x569CD6)
     public static let muted = dynamic(light: 0x8A8F98, dark: 0x7A808C)
 
     private static func dynamic(light: UInt32, dark: UInt32) -> Color {
@@ -29,6 +28,7 @@ public enum GoatMetrics {
     public static let meterHeight: CGFloat = 4
     public static let composerControl: CGFloat = 36
     public static let glyphColumn: CGFloat = 16
+    public static let thinkingMaxHeight: CGFloat = 160
     public static let stateDot: CGFloat = 8
     public static let quickAnimation: Double = 0.15
 }

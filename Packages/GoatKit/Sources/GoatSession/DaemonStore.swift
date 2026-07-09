@@ -44,9 +44,9 @@ public final class DaemonStore {
             pump = Task { [weak self] in
                 for await frame in stream {
                     guard let self else { break }
-                    await self.route(frame)
+                    self.route(frame)
                 }
-                await self?.markDisconnected()
+                self?.markDisconnected()
             }
         } catch let ConnectionError.versionMismatch(version) {
             connectionState = .versionMismatch(daemonVersion: version)
@@ -118,6 +118,8 @@ public final class DaemonStore {
                 sessionStores[session] = store
             }
             lastOpenedSession = session
+        case let .detached(session):
+            sessionStores.removeValue(forKey: session)
         case let .versionMismatch(version):
             connectionState = .versionMismatch(daemonVersion: version)
         case let .snapshot(snapshot):
@@ -128,7 +130,7 @@ public final class DaemonStore {
             sessionStores[session]?.ingest(frame)
         case let .correlationAssigned(session, _, _):
             sessionStores[session]?.ingest(frame)
-        case .welcome, .error, .unknown:
+        case .welcome, .threads, .pairingCode, .devices, .deviceRevoked, .error, .unknown:
             break
         }
     }

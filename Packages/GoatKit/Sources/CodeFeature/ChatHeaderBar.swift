@@ -18,12 +18,6 @@ struct ChatHeaderBar: View {
                 Label("\(state.presence.count)", systemImage: "person.2.fill")
                     .font(GoatFont.metaLabel).foregroundStyle(.secondary)
             }
-            if state.mode == .plan {
-                Text("PLAN").font(GoatFont.metaLabel.weight(.bold))
-                    .padding(.horizontal, GoatSpacing.sm).padding(.vertical, GoatSpacing.xxs)
-                    .background(GoatColor.plan.opacity(GoatSurface.tintMedium), in: Capsule())
-                    .foregroundStyle(GoatColor.plan)
-            }
             ContextMeter(tokens: state.contextTokens, threshold: state.compactionThreshold)
         }
         .padding(.horizontal, GoatSpacing.screenGutter)

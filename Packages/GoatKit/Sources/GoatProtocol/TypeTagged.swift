@@ -40,12 +40,26 @@ enum IdCoding {
 
     static func decode(_ decoder: any Decoder) throws -> UInt64 {
         let container = try decoder.singleValueContainer()
-        let text = try container.decode(String.self)
-        guard let value = UInt64(text) else {
-            throw DecodingError.dataCorrupted(
-                .init(codingPath: decoder.codingPath, debugDescription: "invalid u64 id string \"\(text)\"")
-            )
+        if let text = try? container.decode(String.self) {
+            guard let value = UInt64(text) else {
+                throw DecodingError.dataCorrupted(
+                    .init(codingPath: decoder.codingPath, debugDescription: "invalid u64 id string \"\(text)\"")
+                )
+            }
+            return value
         }
-        return value
+        return try container.decode(UInt64.self)
+    }
+}
+
+extension KeyedDecodingContainer {
+    func decodeId(forKey key: Key) throws -> UInt64 {
+        if let text = try? decode(String.self, forKey: key) {
+            guard let value = UInt64(text) else {
+                throw DecodingError.dataCorruptedError(forKey: key, in: self, debugDescription: "invalid u64 id string \"\(text)\"")
+            }
+            return value
+        }
+        return try decode(UInt64.self, forKey: key)
     }
 }
